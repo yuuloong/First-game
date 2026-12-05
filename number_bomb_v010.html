@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数字炸弹：友情价</title>
+  <style>
+    :root {
+      --bg: #16121f;
+      --panel: #282038;
+      --panel-2: #35284a;
+      --ink: #fff7d6;
+      --muted: #b9a9c8;
+      --pink: #ff6f91;
+      --yellow: #ffd166;
+      --blue: #6cd7ff;
+      --green: #74e0a1;
+      --red: #ff647c;
+      --line: #59466f;
+      --shadow: #0d0a12;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 12%, rgba(255, 111, 145, .15), transparent 27%),
+        radial-gradient(circle at 88% 84%, rgba(108, 215, 255, .1), transparent 29%),
+        var(--bg);
+      font-family: "Courier New", "Microsoft YaHei", monospace;
+      image-rendering: pixelated;
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .app { width: min(1120px, 94vw); margin: 0 auto; padding: 22px 0 34px; }
+
+    .topbar { display: flex; justify-content: space-between; gap: 14px; align-items: flex-end; margin-bottom: 18px; }
+    .eyebrow { color: var(--pink); letter-spacing: 3px; font-size: 12px; font-weight: 700; }
+    h1 { margin: 4px 0 0; font-size: clamp(26px, 5vw, 46px); line-height: 1; letter-spacing: -2px; text-shadow: 4px 4px 0 #5b2f67; }
+    .subtitle { color: var(--muted); font-size: 12px; margin-top: 8px; }
+    .stats { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .stat { min-width: 88px; padding: 8px 10px; background: var(--panel); border: 2px solid var(--line); box-shadow: 3px 3px 0 var(--shadow); }
+    .stat span { display: block; color: var(--muted); font-size: 10px; }
+    .stat b { display: block; color: var(--yellow); font-size: 18px; margin-top: 2px; }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, .85fr); gap: 16px; }
+    .panel { background: rgba(40, 32, 56, .94); border: 3px solid var(--line); box-shadow: 6px 6px 0 var(--shadow); }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 2px solid var(--line); background: var(--panel-2); }
+    .panel-title { font-weight: 700; letter-spacing: 1px; }
+    .tag { padding: 4px 7px; border: 2px solid var(--yellow); color: var(--yellow); font-size: 10px; white-space: nowrap; }
+
+    .chat { min-height: 590px; display: flex; flex-direction: column; }
+    .messages { flex: 1; padding: 18px; overflow: auto; max-height: 600px; }
+    .msg { display: flex; gap: 9px; margin: 0 0 14px; align-items: flex-start; }
+    .msg.you { flex-direction: row-reverse; }
+    .avatar { width: 31px; height: 31px; flex: 0 0 31px; display: grid; place-items: center; border: 2px solid var(--ink); background: var(--pink); color: #25162b; font-weight: 900; box-shadow: 2px 2px 0 var(--shadow); }
+    .you .avatar { background: var(--blue); }
+    .bubble-wrap { max-width: 78%; }
+    .name { color: var(--muted); font-size: 10px; margin-bottom: 4px; }
+    .you .name { text-align: right; }
+    .bubble { display: inline-block; padding: 9px 11px; border: 2px solid #815a85; background: #4b315b; line-height: 1.5; font-size: 13px; box-shadow: 3px 3px 0 var(--shadow); }
+    .you .bubble { background: #214f62; border-color: #4d9bb0; }
+    .system .avatar { background: var(--yellow); }
+    .system .bubble { background: #50411e; border-color: #9c7d32; }
+
+    .composer { padding: 14px; border-top: 2px solid var(--line); background: #20192d; }
+    .guess-row { display: flex; gap: 8px; }
+    input[type="number"] { min-width: 0; flex: 1; color: var(--ink); background: #120f19; border: 2px solid var(--line); padding: 11px 12px; outline: none; }
+    input[type="number"]:focus { border-color: var(--yellow); }
+    .primary, .secondary, .danger { border: 0; padding: 10px 13px; font-weight: 700; color: #27172d; box-shadow: 3px 3px 0 var(--shadow); transition: transform .12s, filter .12s; }
+    .primary:hover, .secondary:hover, .danger:hover { transform: translate(-1px, -1px); filter: brightness(1.08); }
+    .primary { background: var(--yellow); }
+    .secondary { background: var(--blue); }
+    .danger { background: var(--pink); }
+    .primary:disabled, .secondary:disabled, .danger:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+    .hint { color: var(--muted); font-size: 11px; margin-top: 9px; }
+
+    .side { display: flex; flex-direction: column; gap: 16px; }
+    .range-body { padding: 18px; }
+    .range-label { color: var(--muted); font-size: 11px; text-align: center; }
+    .range-value { text-align: center; color: var(--yellow); font-size: clamp(29px, 5vw, 47px); font-weight: 900; margin: 8px 0 16px; letter-spacing: -2px; text-shadow: 3px 3px 0 #6f4a25; }
+    .range-track { height: 13px; border: 2px solid var(--line); background: #16121f; position: relative; }
+    .range-fill { position: absolute; inset: 0; background: linear-gradient(90deg, var(--blue), var(--pink)); }
+    .range-note { margin-top: 12px; padding: 9px; background: #1a1525; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .rules { padding: 14px 18px 18px; border-top: 2px solid var(--line); }
+    .rules h3 { margin: 0 0 9px; font-size: 12px; color: var(--yellow); }
+    .rule-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .rule { padding: 6px 8px; font-size: 10px; border: 2px solid #69527d; color: #e6d8ec; background: #21192e; }
+
+    .questions { padding: 14px; }
+    .question-intro { color: var(--muted); font-size: 11px; line-height: 1.5; margin-bottom: 10px; }
+    .question-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .question-btn { padding: 9px 6px; border: 2px solid var(--line); color: var(--ink); background: #251c33; font-size: 11px; box-shadow: 2px 2px 0 var(--shadow); }
+    .question-btn:hover:not(:disabled) { border-color: var(--yellow); color: var(--yellow); }
+    .question-btn:disabled { opacity: .38; cursor: not-allowed; }
+    .q-count { color: var(--green); font-size: 11px; margin-top: 10px; }
+
+    .footer-actions { display: flex; gap: 8px; padding: 14px; border-top: 2px solid var(--line); }
+    .footer-actions button { flex: 1; }
+
+    .modal { position: fixed; inset: 0; display: none; place-items: center; padding: 20px; background: rgba(10, 7, 15, .78); z-index: 10; }
+    .modal.open { display: grid; }
+    .modal-card { width: min(720px, 100%); border: 3px solid var(--yellow); background: var(--panel); box-shadow: 8px 8px 0 var(--shadow); padding: 22px; }
+    .modal-card h2 { margin: 0 0 5px; color: var(--yellow); font-size: 22px; }
+    .modal-card p { margin: 0 0 17px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .reward-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .reward { min-height: 140px; text-align: left; padding: 13px; border: 3px solid var(--line); background: #21192e; color: var(--ink); box-shadow: 3px 3px 0 var(--shadow); }
+    .reward:hover { border-color: var(--yellow); transform: translateY(-2px); }
+    .reward strong { display: block; color: var(--pink); font-size: 14px; margin-bottom: 9px; }
+    .reward small { display: block; color: var(--muted); line-height: 1.55; font-size: 11px; }
+    .modal-close { margin-top: 16px; width: 100%; }
+    .result { text-align: center; }
+    .result .big { color: var(--yellow); font-size: 46px; font-weight: 900; margin: 5px 0 10px; }
+    .result p { margin-bottom: 14px; }
+
+    @media (max-width: 820px) {
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .stats { justify-content: flex-start; }
+      .layout { grid-template-columns: 1fr; }
+      .chat { min-height: 540px; }
+    }
+    @media (max-width: 520px) {
+      .app { width: 94vw; padding-top: 16px; }
+      .stats { width: 100%; }
+      .stat { flex: 1; min-width: 0; }
+      .question-grid, .reward-grid { grid-template-columns: 1fr; }
+      .reward { min-height: 0; }
+      .bubble-wrap { max-width: 86%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">CHAT ROGUELIKE · SOLO RUN</div>
+        <h1>数字炸弹：友情价</h1>
+        <div class="subtitle">猜中就发财，下一局更离谱。筹码只在游戏里流通。</div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>当前筹码</span><b id="chips">25</b></div>
+        <div class="stat"><span>连胜</span><b id="streak">0</b></div>
+        <div class="stat"><span>最高分</span><b id="best">0</b></div>
+      </div>
+    </header>
+
+    <section class="layout">
+      <section class="panel chat">
+        <div class="panel-head"><span class="panel-title">聊天记录 · 实况</span><span class="tag" id="stageTag">第 1 局</span></div>
+        <div class="messages" id="messages"></div>
+        <div class="composer">
+          <div class="guess-row">
+            <input id="guessInput" type="number" step="any" placeholder="输入你的猜测" autocomplete="off" />
+            <button id="guessBtn" class="primary">猜一手</button>
+          </div>
+          <div class="hint" id="inputHint">请输入当前范围内的数字。猜中后可以选择一项奖励。</div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <section class="panel">
+          <div class="panel-head"><span class="panel-title">炸弹区间</span><span class="tag" id="modeTag">整数模式</span></div>
+          <div class="range-body">
+            <div class="range-label">目标数字藏在这里</div>
+            <div class="range-value" id="rangeValue">0 — 20</div>
+            <div class="range-track"><div class="range-fill" id="rangeFill"></div></div>
+            <div class="range-note" id="rangeNote">先猜一个数字。每次猜错，区间都会缩小。</div>
+          </div>
+          <div class="rules"><h3>本局规则</h3><div class="rule-list" id="ruleList"></div></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><span class="panel-title">花筹码提问</span><span class="tag">3 枚 / 次</span></div>
+          <div class="questions">
+            <div class="question-intro">我只回答“是”或者“否”。问题用得漂亮，能省下很多猜测。</div>
+            <div class="question-grid">
+              <button class="question-btn" data-question="even">是偶数吗</button>
+              <button class="question-btn" data-question="integer">是整数吗</button>
+              <button class="question-btn" data-question="five">是 5 的倍数吗</button>
+              <button class="question-btn" data-question="high">大于区间中点吗</button>
+            </div>
+            <div class="q-count" id="qCount">本局还可提问 2 次</div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="footer-actions">
+            <button id="restartBtn" class="secondary">重新开始</button>
+            <button id="giveUpBtn" class="danger">结束挑战</button>
+          </div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <div class="modal" id="rewardModal">
+    <div class="modal-card">
+      <h2>猜中了，选一件奖励</h2>
+      <p id="rewardIntro">下一局会增加一个难度词条。先挑一张牌，给自己留条活路。</p>
+      <div class="reward-grid" id="rewardGrid"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="resultModal">
+    <div class="modal-card result">
+      <div class="eyebrow">RUN COMPLETE</div>
+      <h2>这把到此为止</h2>
+      <div class="big" id="resultScore">0</div>
+      <p id="resultText"></p>
+      <button class="primary modal-close" id="resultRestart">再来一局</button>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const messages = $("messages");
+    const state = {
+      stage: 1,
+      maxStage: 10,
+      chips: 25,
+      score: 0,
+      best: Number(localStorage.getItem("numberBombBest") || 0),
+      streak: 0,
+      low: 0,
+      high: 20,
+      target: 0,
+      decimal: false,
+      blind: false,
+      noEven: false,
+      freeQuestion: false,
+      rewardMultiplier: 1,
+      rangeBoost: 0,
+      forceVisible: false,
+      guesses: 0,
+      questionsLeft: 2,
+      revealed: true,
+      finished: false
+    };
+
+    const quips = {
+      missLow: ["还没到，别急着给钱。", "小了。这个数字还躲在上面。", "往大了猜，老板。"],
+      missHigh: ["过头了，冷静一点。", "大了。你这手很有魄力。", "收一收，数字在下面。"],
+      win: ["我就知道！", "这都能猜中？行，给你发筹码。", "可以，运气开始站你这边了。"]
+    };
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const fmt = (n) => Number.isInteger(n) ? String(n) : n.toFixed(1);
+
+    function addMessage(name, text, type = "npc") {
+      const row = document.createElement("div");
+      row.className = `msg ${type === "you" ? "you" : type === "system" ? "system" : ""}`;
+      const avatar = type === "you" ? "你" : type === "system" ? "!" : "于";
+      row.innerHTML = `<div class="avatar">${avatar}</div><div class="bubble-wrap"><div class="name">${name}</div><div class="bubble">${text}</div></div>`;
+      messages.appendChild(row);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function difficultyConfig() {
+      const base = 20 + (state.stage - 1) * 15 + state.rangeBoost;
+      state.high = base;
+      state.low = 0;
+      state.decimal = state.stage >= 4;
+      state.blind = state.stage >= 3 && !state.forceVisible;
+      state.forceVisible = false;
+      if (state.stage >= 6 && Math.random() < .42) state.decimal = true;
+      if (state.stage >= 5 && Math.random() < .5) state.blind = true;
+      state.noEven = Boolean(state.noEven);
+      state.target = createTarget();
+      state.revealed = !state.blind;
+      state.guesses = 0;
+      state.questionsLeft = 2;
+      updateScreen();
+    }
+
+    function createTarget() {
+      let value;
+      do {
+        value = state.decimal ? Math.round((Math.random() * (state.high - .1) + .1) * 10) / 10 : Math.floor(Math.random() * state.high) + 1;
+      } while (state.noEven && Number.isInteger(value) && value % 2 === 0);
+      return value;
+    }
+
+    function updateScreen() {
+      $("chips").textContent = state.chips;
+      $("streak").textContent = state.streak;
+      $("best").textContent = Math.max(state.best, state.score);
+      $("stageTag").textContent = `第 ${state.stage} 局`;
+      $("modeTag").textContent = state.decimal ? "一位小数" : "整数模式";
+      $("rangeValue").textContent = state.revealed ? `${fmt(state.low)} — ${fmt(state.high)}` : "??? — ???";
+      const total = state.high || 1;
+      const left = Math.max(0, Math.min(100, state.low / total * 100));
+      const right = Math.max(left + 2, Math.min(100, state.high / total * 100));
+      $("rangeFill").style.left = `${left}%`;
+      $("rangeFill").style.width = `${right - left}%`;
+      $("qCount").textContent = `本局还可提问 ${state.questionsLeft} 次`;
+      $("inputHint").textContent = state.decimal ? "本局允许一位小数，例如 12.4。" : "请输入当前范围内的整数。";
+      $("ruleList").innerHTML = "";
+      const rules = [];
+      if (state.blind) rules.push("盲猜开局");
+      if (state.decimal) rules.push("允许一位小数");
+      if (state.noEven) rules.push("排除偶数");
+      if (state.rewardMultiplier > 1) rules.push(`奖励 ×${state.rewardMultiplier.toFixed(1)}`);
+      if (!rules.length) rules.push("第一次猜测免费");
+      rules.forEach((rule) => { const el = document.createElement("span"); el.className = "rule"; el.textContent = rule; $("ruleList").appendChild(el); });
+      document.querySelectorAll(".question-btn").forEach(btn => { btn.disabled = state.questionsLeft <= 0 || state.chips < 3 || state.finished; });
+    }
+
+    function startRun() {
+      state.stage = 1; state.chips = 25; state.score = 0; state.streak = 0; state.rangeBoost = 0; state.noEven = false; state.freeQuestion = false; state.rewardMultiplier = 1; state.finished = false;
+      messages.innerHTML = "";
+      addMessage("于予以", "来来来。第一局范围不大，先猜一个数字。", "npc");
+      addMessage("系统", "猜中目标数字后，选择一项奖励并进入下一局。", "system");
+      difficultyConfig();
+      addMessage("于予以", state.blind ? "这局先不告诉你范围，直接来一手。" : `范围是 0 到 ${fmt(state.high)}，第一次免费。`, "npc");
+      $("guessInput").value = "";
+      $("guessInput").focus();
+    }
+
+    function submitGuess() {
+      if (state.finished) return;
+      const raw = $("guessInput").value.trim();
+      if (raw === "") return;
+      const guess = Number(raw);
+      if (!Number.isFinite(guess)) return;
+      if (!state.decimal && !Number.isInteger(guess)) { addMessage("系统", "本局只接受整数。小数模式还没解锁。", "system"); return; }
+      if (guess < state.low || guess > state.high) { addMessage("系统", `这个数字不在当前区间内。请在 ${fmt(state.low)} 到 ${fmt(state.high)} 之间猜。`, "system"); return; }
+      state.guesses += 1;
+      state.revealed = true;
+      $("guessInput").value = "";
+      const hit = Math.abs(guess - state.target) < (state.decimal ? .051 : .001);
+      if (hit) { winRound(); return; }
+      if (guess < state.target) { state.low = guess; addMessage("于予以", pick(quips.missLow), "npc"); }
+      else { state.high = guess; addMessage("于予以", pick(quips.missHigh), "npc"); }
+      updateScreen();
+      if (state.high - state.low <= (state.decimal ? .11 : 1)) addMessage("于予以", "只剩一点点了，别又在最后一步手滑。", "npc");
+    }
+
+    function winRound() {
+      const reward = Math.max(1, Math.floor(state.target * state.rewardMultiplier));
+      state.chips += reward;
+      state.score += reward;
+      state.streak += 1;
+      state.best = Math.max(state.best, state.score);
+      localStorage.setItem("numberBombBest", state.best);
+      addMessage("你", `我猜 ${fmt(state.target)}`, "you");
+      addMessage("于予以", `${pick(quips.win)} 目标是 ${fmt(state.target)}，获得 ${reward} 枚筹码。`, "npc");
+      updateScreen();
+      if (state.stage >= state.maxStage) { finishRun(); return; }
+      showRewards(reward);
+    }
+
+    const rewardPool = [
+      { title: "范围压缩", desc: "下一局最大范围减少 15。", apply: () => { state.rangeBoost -= 15; } },
+      { title: "去除偶数", desc: "之后的目标数字不会是偶数。", apply: () => { state.noEven = true; } },
+      { title: "贪婪上限", desc: "下一局范围上限增加 35，目标奖励提高。", apply: () => { state.rangeBoost += 35; state.rewardMultiplier = Math.min(2, state.rewardMultiplier + .2); } },
+      { title: "免费提问", desc: "下一局第一次提问不消耗筹码。", apply: () => { state.freeQuestion = true; } },
+      { title: "区间扫描", desc: "下一局开局直接显示范围。", apply: () => { state.forceVisible = true; } },
+      { title: "价格冻结", desc: "下一局前两次提问价格减半。", apply: () => { state.freeQuestion = true; } }
+    ];
+
+    function showRewards(reward) {
+      const pool = [...rewardPool].sort(() => Math.random() - .5).slice(0, 3);
+      $("rewardIntro").textContent = `这次获得 ${reward} 枚筹码。下一局会增加难度，先挑一张奖励牌。`;
+      $("rewardGrid").innerHTML = "";
+      pool.forEach(item => {
+        const button = document.createElement("button");
+        button.className = "reward";
+        button.innerHTML = `<strong>${item.title}</strong><small>${item.desc}</small>`;
+        button.addEventListener("click", () => { item.apply(); $("rewardModal").classList.remove("open"); nextRound(); });
+        $("rewardGrid").appendChild(button);
+      });
+      $("rewardModal").classList.add("open");
+    }
+
+    function nextRound() {
+      state.stage += 1;
+      addMessage("系统", `进入第 ${state.stage} 局。难度正在上涨。`, "system");
+      difficultyConfig();
+      addMessage("于予以", state.blind ? "这次不报范围，靠感觉。" : `新的范围是 0 到 ${fmt(state.high)}。你可以开始了。`, "npc");
+      $("guessInput").focus();
+    }
+
+    function askQuestion(kind) {
+      if (state.questionsLeft <= 0 || state.finished) return;
+      if (state.chips < 3 && !state.freeQuestion) { addMessage("于予以", "筹码不够了，先自己猜。", "npc"); return; }
+      if (state.freeQuestion) state.freeQuestion = false; else state.chips -= 3;
+      state.questionsLeft -= 1;
+      let answer = false;
+      let text = "";
+      if (kind === "even") { answer = Number.isInteger(state.target) && state.target % 2 === 0; text = "是偶数吗"; }
+      if (kind === "integer") { answer = Number.isInteger(state.target); text = "是整数吗"; }
+      if (kind === "five") { answer = Math.abs(state.target % 5) < .051; text = "是 5 的倍数吗"; }
+      if (kind === "high") { answer = state.target > (state.low + state.high) / 2; text = "大于区间中点吗"; }
+      addMessage("你", `花筹码问：${text}`, "you");
+      addMessage("于予以", answer ? "是。" : "不是。", "npc");
+      updateScreen();
+    }
+
+    function finishRun() {
+      state.finished = true;
+      $("resultScore").textContent = state.score;
+      $("resultText").textContent = `你完成了 ${state.maxStage} 局，连胜 ${state.streak} 局，手里还剩 ${state.chips} 枚筹码。`;
+      $("resultModal").classList.add("open");
+      updateScreen();
+    }
+
+    $("guessBtn").addEventListener("click", submitGuess);
+    $("guessInput").addEventListener("keydown", (event) => { if (event.key === "Enter") submitGuess(); });
+    document.querySelectorAll(".question-btn").forEach(btn => btn.addEventListener("click", () => askQuestion(btn.dataset.question)));
+    $("restartBtn").addEventListener("click", startRun);
+    $("resultRestart").addEventListener("click", () => { $("resultModal").classList.remove("open"); startRun(); });
+    $("giveUpBtn").addEventListener("click", () => { if (!state.finished) finishRun(); });
+    startRun();
+  </script>
+</body>
+</html>
